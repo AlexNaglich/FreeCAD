@@ -501,10 +501,7 @@ void TourOverlay::ensureToolBarVisible(QToolBar* toolbar) const
     if (!_revealedToolBars.contains(toolbar)) {
         _revealedToolBars.append(toolbar);
     }
-    toolbar->setVisible(true);
-    if (auto* toggleAction = toolbar->toggleViewAction()) {
-        toggleAction->setChecked(true);
-    }
+    toolbar->show();
 }
 
 // Same as ensureToolBarVisible(), for docks (e.g. Report view, hidden by default).
@@ -516,10 +513,8 @@ void TourOverlay::ensureDockVisible(QDockWidget* dock) const
     if (!_revealedDocks.contains(dock)) {
         _revealedDocks.append(dock);
     }
-    dock->setVisible(true);
-    if (auto* toggleAction = dock->toggleViewAction()) {
-        toggleAction->setChecked(true);
-    }
+    dock->show();
+    dock->raise();  // in case it is tabbed behind another panel
 }
 
 QWidget* TourOverlay::commandWidget(const QString& commandName) const
@@ -955,6 +950,16 @@ void TourOverlay::showStop(int index)
         _startupKeepOnTop = nullptr;
     }
 
+    // Close any dock the previous stop opened.
+    if (index != _index) {
+        for (const auto& dock : _revealedDocks) {
+            if (dock) {
+                dock->hide();
+            }
+        }
+        _revealedDocks.clear();
+    }
+
     _index = index;
     const auto& stop = _stops.at(index);
 
@@ -1028,16 +1033,12 @@ void TourOverlay::closeTour()
     }
     for (const auto& toolbar : _revealedToolBars) {
         if (toolbar) {
-            if (auto* toggleAction = toolbar->toggleViewAction()) {
-                toggleAction->setChecked(false);
-            }
+            toolbar->hide();
         }
     }
     for (const auto& dock : _revealedDocks) {
         if (dock) {
-            if (auto* toggleAction = dock->toggleViewAction()) {
-                toggleAction->setChecked(false);
-            }
+            dock->hide();
         }
     }
     if (_wasOverlayTransparent) {
